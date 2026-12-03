@@ -86,7 +86,7 @@ flowchart LR
     UI["Codex Desktop UI"] <-- "stdio NDJSON" --> Launcher["agentduo-codex-mux\n(macOS sh / Windows exe)"]
     Launcher <-- "stdio" --> Mux["codex-mux.mjs\n透明 JSON-RPC 多路复用器"]
     Mux <-- "stdio NDJSON" --> Real["真实 codex app-server"]
-    AG["Antigravity / 任意脚本\ncx-send.mjs"] <-- "127.0.0.1:&lt;port&gt;\n一次性轮换 Token + NDJSON" --> Mux
+    AG["Antigravity / 任意脚本\ncx-send.mjs"] <-- "127.0.0.1:PORT\n一次性轮换 Token + NDJSON" --> Mux
 ```
 
 1. 启动脚本在**当前启动进程环境变量**中设置 `CODEX_CLI_PATH` 指向 `.agentduo/bin/agentduo-codex-mux`（Windows 为 `.exe`），同时将 `AGENTDUO_REAL_CODEX_BIN` 指向原始 `codex` 可执行文件。

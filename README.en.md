@@ -85,7 +85,7 @@ flowchart LR
     UI["Codex Desktop UI"] <-- "stdio NDJSON" --> Launcher["agentduo-codex-mux\n(macOS sh / Windows exe)"]
     Launcher <-- "stdio" --> Mux["codex-mux.mjs\nTransparent JSON-RPC Mux"]
     Mux <-- "stdio NDJSON" --> Real["Real codex app-server"]
-    AG["Antigravity / Local CLI\ncx-send.mjs"] <-- "127.0.0.1:&lt;port&gt;\nOne-time Rotating Token + NDJSON" --> Mux
+    AG["Antigravity / Local CLI\ncx-send.mjs"] <-- "127.0.0.1:PORT\nOne-time Rotating Token + NDJSON" --> Mux
 ```
 
 1. The launcher script sets `CODEX_CLI_PATH` (process-scoped) to `.agentduo/bin/agentduo-codex-mux` (`.exe` on Windows) and `AGENTDUO_REAL_CODEX_BIN` to the original `codex` binary.
