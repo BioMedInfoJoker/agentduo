@@ -72,7 +72,7 @@ Codex Desktop finishes Round 2, rebuilds, and runs automated unit & browser test
 - **Live GUI Sync Without Restarting**: Shares the exact `codex app-server` instance used by Codex Desktop so dispatched threads stream live in the desktop UI.
 - **Automatic `stateDir` & `cwd` Adaptation**: Both `codex-mux.mjs` and `cx-send.mjs` resolve their own location dynamically via `import.meta.url`. Stale `mux-endpoint.json` or `logs/` copied from another project are automatically detected, skipped, and cleaned during `--init`.
 - **Automatic Codex Project Binding**: Queries `project/list` and idempotently invokes `project/create` when needed so dispatched threads are grouped under the current workspace.
-- **Cross-Platform (macOS & Windows)**: Includes `.agentduo/start-cx.sh` + POSIX launcher for macOS and `.agentduo/start-cx.cmd` + compiled C# launcher (with full source in `src/mux-launcher.cs`) for Windows.
+- **Cross-Platform Launch & `--restart` (macOS & Windows)**: Includes `.agentduo/start-cx.sh` + POSIX launcher for macOS and `.agentduo/start-cx.cmd` + `src/start-cx.ps1` (detached interactive launch via ephemeral Windows Task Scheduler) + compiled C# launcher (with full source in `src/mux-launcher.cs`) for Windows — allowing both terminals and AI Agents to launch/restart Codex Desktop and wait for Mux readiness.
 - **Process-Scoped & Non-Invasive**: Never mutates global OS environment variables or the Codex Desktop installation bundle. Launching Codex Desktop normally disables the bridge cleanly.
 - **Agent-Friendly `--json` Output**: Emits structured JSON (`threadId`, `turnId`, `projectId`, `status`, `elapsedMs`, `reply`, etc.) for seamless automation.
 
@@ -123,9 +123,16 @@ cd /path/to/your-project
   .agentduo/start-cx.sh --restart
   ```
 - **Windows**:
-  1. Fully quit Codex Desktop (including the system tray icon).
-  2. *(Optional)* Copy `.agentduo/proxy.env.cmd.example` to `.agentduo/proxy.env.cmd` and set your proxy port if needed.
-  3. Double-click `.agentduo\start-cx.cmd` from Desktop/Explorer to launch Codex Desktop.
+  1. *(Optional)* Copy `.agentduo/proxy.env.cmd.example` to `.agentduo/proxy.env.cmd` and set your proxy port if needed.
+  2. Run from terminal or directly via an AI Agent:
+     ```cmd
+     :: First launch
+     .agentduo\start-cx.cmd
+
+     :: Gracefully close an existing Codex Desktop (including tray processes) and relaunch with Mux
+     .agentduo\start-cx.cmd --restart
+     ```
+     > Under the hood, `src/start-cx.ps1` registers an ephemeral interactive Windows Scheduled Task (immediately unregistered after handoff) so MSIX Codex Desktop launches detached from the Agent's process tree and waits until Mux reports `ONLINE`. Supports `--no-wait`, `--wait-timeout <seconds>`, and `--no-detach`. If restricted by policy, fully quit Codex Desktop and double-click `.agentduo\start-cx.cmd`.
 
 ### Step 3: Initialize & Dispatch Your First Task
 
@@ -223,7 +230,7 @@ agentduo/
 │   ├── .gitignore
 │   ├── README.md
 │   ├── start-cx.sh                # macOS launcher (supports --restart)
-│   ├── start-cx.cmd               # Windows launcher (supports proxy.env.cmd)
+│   ├── start-cx.cmd               # Windows launcher entrypoint (supports --restart & proxy.env.cmd)
 │   ├── proxy.env.cmd.example      # Optional Windows proxy template
 │   ├── bin/
 │   │   ├── agentduo-codex-mux     # macOS/POSIX launcher
@@ -231,7 +238,8 @@ agentduo/
 │   └── src/
 │       ├── codex-mux.mjs          # Transparent stdio JSON-RPC multiplexer
 │       ├── cx-send.mjs            # Portable task dispatch CLI
-│       └── mux-launcher.cs        # Windows launcher source code
+│       ├── mux-launcher.cs        # Windows launcher source code
+│       └── start-cx.ps1           # Windows detached launcher/restarter (Task Scheduler + readiness wait)
 ├── docs/
 │   └── images/                    # Privacy-redacted real-world screenshots
 ├── AGENTS.md                      # Ready-to-use dual-agent collaboration rules

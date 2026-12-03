@@ -22,8 +22,8 @@
 └── .agentduo/
     ├── README.md                  # 本说明文档
     ├── .gitignore                 # 忽略运行时生成的文件（端点、日志、本地代理配置）
-    ├── start-cx.cmd               # Windows 便携启动脚本（自动基于自身位置挂载 Mux）
-    ├── start-cx.sh                # macOS 便携启动脚本（自动基于自身位置挂载 Mux，不指定代理）
+    ├── start-cx.cmd               # Windows 便携启动/重启脚本（支持 --restart 与 Agent 脱离拉起）
+    ├── start-cx.sh                # macOS 便携启动/重启脚本（自动基于自身位置挂载 Mux，支持 --restart）
     ├── proxy.env.cmd.example      # Windows 可选代理配置模板（复制为 proxy.env.cmd 生效）
     ├── bin/
     │   ├── agentduo-codex-mux     # macOS/POSIX 轻量启动器（自动定位 ../src/codex-mux.mjs）
@@ -31,7 +31,8 @@
     ├── src/
     │   ├── mux-launcher.cs        # 启动器源码（可随时用系统自带 csc.exe 重编）
     │   ├── codex-mux.mjs          # 透明 stdio JSON-RPC 多路复用器
-    │   └── cx-send.mjs            # 跨项目通用 CLI（初始化 / 发任务 / 续聊 / 查状态 / 查模型 / 查项目 / 读会话）
+    │   ├── cx-send.mjs            # 跨项目通用 CLI（初始化 / 发任务 / 续聊 / 查状态 / 查模型 / 查项目 / 读会话）
+    │   └── start-cx.ps1           # Windows 启动/重启实现（通过一次性交互式计划任务脱离 Agent 进程树并等待 Mux 就绪）
     ├── mux-endpoint.json          # [运行时自动生成] 当前 Mux 端口与一次性认证 Token（仅在本目录启动 Mux 时产生）
     └── logs/
         └── mux.log                # [运行时自动生成] 脱敏后的协议路由日志
@@ -72,19 +73,22 @@ Codex Desktop UI ──(stdio NDJSON)──▶ agentduo-codex-mux ──▶ code
 
 > 即使复制时顺带拷贝了旧项目的 `mux-endpoint.json` 和 `logs/`，也无需手工清理，下一步的初始化命令会自动识别并清理。
 
-### 第一步：确认 CX Desktop 已挂载 Mux
+### 第一步：确认 CX Desktop 已挂载 Mux（支持命令行 / Agent 一键启动与重启）
 
-> **重要说明（Windows）**：Codex Desktop (CX) 是 Windows MSIX 桌面应用，必须由用户在桌面手动启动（Agent / 非交互子进程无法代为拉起 GUI 应用）。如果在执行 `--init` 时检测到 Mux 离线，脚本会输出明确的手动启动提醒（`--json` 模式返回 `actionRequired: "MANUAL_START_CX"`）。
+> **说明**：Windows 与 macOS 均已支持通过脚本自动挂载 AgentDuo Mux 并支持 `--restart` 重启。Windows 版 `.agentduo\start-cx.cmd` 内部通过一次性交互式 Windows 计划任务（执行完毕自动注销，不留残留任务）脱离 Agent 进程树拉起 MSIX 桌面应用，自动保留 `CODEX_CLI_PATH`、`AGENTDUO_REAL_CODEX_BIN` 与 `proxy.env.cmd` 配置，并默认等待 Mux `ONLINE` 后返回。如果在执行 `--init` 时检测到 Mux 离线（`--json` 返回 `actionRequired: "START_CX"`），可直接运行启动/重启脚本后再重试 `--init`。
 
 - **如果本机 CX Desktop 已经通过 Mux 启动（推荐日常用法）**：**无需重启 CX Desktop**，直接进入第二步。
 - **如果本机 CX Desktop 未启动或尚未挂载 Mux**：
   - **macOS**：
-    1. **彻底退出**当前正在运行的 CX Desktop（`Cmd+Q` 退出 `ChatGPT.app`）；
+    1. **彻底退出**当前正在运行的 CX Desktop（`Cmd+Q` 退出 `ChatGPT.app` / `Codex.app`）；
     2. 在终端运行 `.agentduo/start-cx.sh`（如需自动关闭已运行实例并重启，可附加 `--restart`）启动 CX Desktop，等待主界面就绪。
   - **Windows**：
-    1. **彻底退出**当前正在运行的 CX Desktop（包括右下角系统托盘图标）；
-    2. （可选）如果需要代理，把 `.agentduo/proxy.env.cmd.example` 复制为 `.agentduo/proxy.env.cmd` 并修改代理端口；
-    3. **由用户在桌面手动双击**运行 `.agentduo/start-cx.cmd`（或已集成 Mux 的自定义桌面启动脚本）启动 CX Desktop，等待主界面就绪。
+    1. （可选）如果需要代理，把 `.agentduo/proxy.env.cmd.example` 复制为 `.agentduo/proxy.env.cmd` 并修改代理端口；
+    2. 在终端运行（或直接让 Agent 执行）：
+       - 首次启动：`.agentduo\start-cx.cmd`
+       - 重启已运行的 CX（含托盘实例）：`.agentduo\start-cx.cmd --restart`
+       - 可选参数：`--no-wait`（不等待 Mux 就绪立即返回）、`--wait-timeout <秒>`（默认 30s）、`--no-detach`（不通过计划任务脱离，直接当前进程拉起）。
+    3. 如受企业策略限制无法创建临时计划任务，脚本会自动回退，或可先彻底退出旧 CX 后手动双击 `.agentduo\start-cx.cmd`。
 
 ### 第二步：执行新项目初始化并查看状态
 
@@ -174,7 +178,7 @@ set "AGENTDUO_REAL_CODEX_BIN=%CODEX_PKG%\app\resources\codex.exe"
 - **系统要求**：
   - **macOS**：macOS、Node.js v20+、Codex Desktop（`/Applications/ChatGPT.app` 或 `/Applications/Codex.app`）。
   - **Windows**：Windows 10/11、Node.js v20+、Codex Desktop（MSIX `OpenAI.Codex` 且启用了 `chatgpt-desktop.exe` 应用执行别名）。
-- **PowerShell 执行策略说明**：如在 PowerShell 中调用，直接执行 `node .agentduo/src/cx-send.mjs ...` 即可，不依赖任何 `.ps1` 脚本。
+- **PowerShell 执行策略说明**：`cx-send.mjs` 直接使用 `node` 运行；`.agentduo\start-cx.cmd` 调用 `.agentduo\src\start-cx.ps1` 时自带 `-ExecutionPolicy Bypass`，不受系统默认 PowerShell 执行策略限制。
 - **如需重新编译 `agentduo-codex-mux.exe`**（一般无需重编）：
   ```cmd
   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize+ /target:exe /out:.agentduo\bin\agentduo-codex-mux.exe .agentduo\src\mux-launcher.cs

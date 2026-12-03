@@ -73,7 +73,7 @@ Codex Desktop 完成第二轮精修、重新打包并跑通单元测试与浏览
 - **免重启实时同步**：通过透明 `CODEX_CLI_PATH` JSON-RPC Mux 与 Codex Desktop 共享同一个 `app-server`，新派发会话与流式回复实时显示在桌面界面中。
 - **`stateDir` 全自动自适应**：`codex-mux.mjs` 与 `cx-send.mjs` 基于自身路径动态解析 `.agentduo` 目录与项目根目录（`cwd`）。即使从旧项目连带拷贝了 `mux-endpoint.json` 或 `logs/`，也会自动识别归属不匹配并安全跳过/清理。
 - **CX 项目自动检测与创建**：运行 `--init` 或首次派发任务时，自动通过 `project/list` 与 `project/create` 绑定当前目录对应的 Codex 项目，并将新会话归类到该项目下。
-- **跨平台开箱即用**：同时支持 **macOS**（`start-cx.sh` + POSIX 启动器）与 **Windows**（`start-cx.cmd` + 原生 C# 轻量启动器，附源码可重编）。
+- **跨平台一键启动与重启**：同时支持 **macOS**（`start-cx.sh --restart` + POSIX 启动器）与 **Windows**（`start-cx.cmd --restart` + `start-cx.ps1` 一次性交互式计划任务脱离拉起 + 原生 C# 轻量启动器，附源码可重编），Windows 也可直接从终端或 AI Agent 一键拉起并等待 Mux 就绪。
 - **进程级挂载、零系统污染**：不修改系统全局环境变量，不修改 Codex Desktop 安装包；停用时普通启动 Codex Desktop 即可完全恢复。
 - **结构化 `--json` 输出**：原生支持供 AI Agent 或自动化流水线解析的结构化 JSON 返回（`threadId`、`turnId`、`projectId`、`status`、`elapsedMs`、`reply` 等）。
 
@@ -128,9 +128,16 @@ cd /path/to/your-project
   .agentduo/start-cx.sh --restart
   ```
 - **Windows**：
-  1. 彻底退出当前已运行的 Codex Desktop（包含右下角系统托盘图标）；
-  2. （可选）如需代理，将 `.agentduo/proxy.env.cmd.example` 复制为 `.agentduo/proxy.env.cmd` 并修改端口；
-  3. 双击运行 `.agentduo\start-cx.cmd`（需由用户在桌面手动启动 MSIX 应用）。
+  1. （可选）如需代理，将 `.agentduo/proxy.env.cmd.example` 复制为 `.agentduo/proxy.env.cmd` 并修改端口；
+  2. 在终端运行（或直接让 Agent 执行）：
+     ```cmd
+     :: 首次启动
+     .agentduo\start-cx.cmd
+
+     :: 若 Codex Desktop 已在普通模式下运行（含托盘实例），加 --restart 自动退出并重拉
+     .agentduo\start-cx.cmd --restart
+     ```
+     > Windows 版内置 `src/start-cx.ps1`，默认通过一次性交互式计划任务（启动后立即自动注销）脱离 Agent 进程树拉起 MSIX 桌面应用并等待 Mux `ONLINE`。支持 `--no-wait`、`--wait-timeout <秒>`、`--no-detach`；若受系统策略限制无法使用计划任务，可先彻底退出旧 CX 后手动双击 `.agentduo\start-cx.cmd`。
 
 ### 第三步：初始化项目并派发任务
 
@@ -255,11 +262,11 @@ node .agentduo/src/cx-send.mjs --thread <threadId> --prompt "请为刚才第 2 �
 ## 常见问题排查（FAQ）
 
 <details>
-<summary><strong>1. 运行 <code>--init</code> 提示 <code>MUX OFFLINE</code> / <code>MANUAL_START_CX</code>？</strong></summary>
+<summary><strong>1. 运行 <code>--init</code> 提示 <code>MUX OFFLINE</code> / <code>START_CX</code>？</strong></summary>
 
 说明本机 Codex Desktop 未运行，或不是通过 AgentDuo 启动脚本拉起的：
 - **macOS**：运行 `.agentduo/start-cx.sh --restart`，等待 Codex Desktop 窗口完全加载后再重试 `node .agentduo/src/cx-send.mjs --init`。
-- **Windows**：彻底退出旧的 Codex Desktop（含右下角托盘），双击 `.agentduo\start-cx.cmd` 手动启动后重试（非交互子进程无法代为拉起 Windows MSIX 桌面应用）。
+- **Windows**：直接运行 `.agentduo\start-cx.cmd --restart`（脚本会自动关闭旧实例、通过一次性交互式计划任务脱离拉起并等待 Mux 就绪），随后重试 `node .agentduo/src/cx-send.mjs --init`；若受策略限制无法创建计划任务，可彻底退出旧 CX 后手动双击 `.agentduo\start-cx.cmd`。
 </details>
 
 <details>
@@ -301,8 +308,8 @@ agentduo/
 ├── .agentduo/                     # 便携实时桥接包（直接复制到目标项目根目录）
 │   ├── .gitignore                 # 忽略运行态端点、日志与本地代理配置
 │   ├── README.md                  # 便携包内嵌详细手册
-│   ├── start-cx.sh                # macOS 便携启动脚本（支持 --restart）
-│   ├── start-cx.cmd               # Windows 便携启动脚本（支持 proxy.env.cmd）
+│   ├── start-cx.sh                # macOS 便携启动/重启脚本（支持 --restart）
+│   ├── start-cx.cmd               # Windows 便携启动/重启入口（支持 --restart 与 proxy.env.cmd）
 │   ├── proxy.env.cmd.example      # Windows 可选本地代理配置模板
 │   ├── bin/
 │   │   ├── agentduo-codex-mux     # macOS/POSIX 轻量启动器
@@ -310,7 +317,8 @@ agentduo/
 │   └── src/
 │       ├── codex-mux.mjs          # 透明 stdio JSON-RPC 多路复用器
 │       ├── cx-send.mjs            # 跨项目通用任务调度 CLI
-│       └── mux-launcher.cs        # Windows 启动器源码
+│       ├── mux-launcher.cs        # Windows 启动器源码
+│       └── start-cx.ps1           # Windows 脱离式启动/重启实现（Task Scheduler + 就绪等待）
 ├── docs/
 │   └── images/                    # 脱敏后的实机协作截图
 ├── AGENTS.md                      # 开箱即用的双 Agent 协作规范模板

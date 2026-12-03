@@ -12,7 +12,7 @@
   - **交付可验证**：各司其职，改动需附带文件清单、运行命令及测试或产物结果。
 - **调度命令（`.agentduo`）**
   ```cmd
-  :: 环境初始化 / 状态检查（若提示 MANUAL_START_CX，请提醒用户手动启动 Codex Desktop）
+  :: 环境初始化 / 状态检查（若提示 START_CX / MUX OFFLINE，可运行 start-cx.sh --restart 或 start-cx.cmd --restart）
   node .agentduo/src/cx-send.mjs --init
   node .agentduo/src/cx-send.mjs --status
   

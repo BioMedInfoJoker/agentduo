@@ -621,10 +621,10 @@ async function runInit(opts) {
     const startScriptPath = join(stateDir, isMac ? "start-cx.sh" : "start-cx.cmd");
     const reminder = isMac
       ? "Codex Desktop (CX) 需通过 AgentDuo Mux 启动。请先彻底退出未挂载 Mux 的旧 CX（Cmd+Q），在终端运行 .agentduo/start-cx.sh（或 .agentduo/start-cx.sh --restart）启动 CX，待界面就绪后再重新运行 --init。"
-      : "Codex Desktop (CX) 需由用户在桌面手动启动（Agent/非交互终端无法拉起 MSIX 桌面应用）。请先彻底退出未挂载 Mux 的旧 CX（含系统托盘），双击 start-cx.cmd 或使用已集成 Mux 的桌面启动脚本启动 CX，再重新运行 --init。";
+      : "Codex Desktop (CX) 尚未挂载 AgentDuo Mux。可直接运行 .agentduo\\start-cx.cmd（如 CX 已在运行则运行 .agentduo\\start-cx.cmd --restart）自动挂载 Mux 启动/重启 CX；若受系统策略限制无法使用计划任务脱离拉起，请彻底退出旧 CX 后手动双击 start-cx.cmd，再重新运行 --init。";
     const offlineResult = {
       ok: false,
-      actionRequired: "MANUAL_START_CX",
+      actionRequired: "START_CX",
       stateDir,
       projectRoot: opts.cwd,
       cleaned: cleanup.cleaned,
@@ -640,15 +640,15 @@ async function runInit(opts) {
     const manualSteps = isMac
       ? [
         `  [!] 提醒      : Codex Desktop (CX) 尚未挂载 AgentDuo Mux。`,
-        `  手动启动步骤  : 1) 若 CX 已以普通方式运行，请先彻底退出（Cmd+Q）；`,
+        `  启动步骤      : 1) 若 CX 已以普通方式运行，请先彻底退出（Cmd+Q）；`,
         `                 2) 运行 "${startScriptPath}"（或附加 --restart 自动重启）启动 CX Desktop；`,
         `                 3) 待 CX 界面启动完成后，重新执行: node .agentduo/src/cx-send.mjs --init`,
       ]
       : [
-        `  [!] 提醒      : Codex Desktop (CX) 需要由用户在桌面手动启动（非交互终端/Agent 无法直接拉起 MSIX GUI 应用）。`,
-        `  手动启动步骤  : 1) 若 CX 已以普通方式运行，请先彻底退出（包括右下角托盘图标）；`,
-        `                 2) 双击运行 ${startScriptPath}（或使用已集成 Mux 的自定义桌面启动脚本）手动启动 CX Desktop；`,
-        `                 3) 待 CX 界面启动完成后，重新执行: node .agentduo/src/cx-send.mjs --init`,
+        `  [!] 提醒      : Codex Desktop (CX) 尚未挂载 AgentDuo Mux。`,
+        `  启动步骤      : 1) 直接运行 "${startScriptPath}"（若 CX 已运行则运行 "${startScriptPath}" --restart，脚本会自动脱离当前终端并等待 Mux 就绪）；`,
+        `                 2) 若环境策略禁止计划任务脱离启动，可先彻底退出旧 CX 后手动双击 ${startScriptPath}；`,
+        `                 3) 待 CX 界面与 Mux 就绪后，重新执行: node .agentduo/src/cx-send.mjs --init`,
       ];
     const lines = [
       `AgentDuo Init (LOCAL ADAPTED, MUX OFFLINE)`,
