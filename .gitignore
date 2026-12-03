@@ -1,0 +1,11 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# AgentDuo runtime artifacts & local proxy config
+.agentduo/mux-endpoint.json
+.agentduo/*.tmp
+.agentduo/logs/
+.agentduo/worktrees/
+.agentduo/runs.json
+.agentduo/proxy.env.cmd
